@@ -21,10 +21,19 @@ def main() -> int:
     else:
         output_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
 
+    data = LINE.encode("utf-8")
+
+    if len(LINE) > 200:
+        print(
+            f"error: one-liner is {len(LINE)} characters, "
+            "over the 200-character limit; refusing to write entry.txt",
+            file=sys.stderr,
+        )
+        return 1
+
     os.makedirs(output_dir, exist_ok=True)
     path = os.path.join(output_dir, "entry.txt")
 
-    data = LINE.encode("utf-8")
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o644)
     try:
         os.fchmod(fd, 0o644)
@@ -34,6 +43,14 @@ def main() -> int:
             view = view[written:]
     finally:
         os.close(fd)
+
+    with open(path, "rb") as fh:
+        if fh.read() != data:
+            print(
+                "error: self-check failed, entry.txt does not match the one-liner",
+                file=sys.stderr,
+            )
+            return 1
 
     return 0
 
